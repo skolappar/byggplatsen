@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- On skolappar.org Kotten, Skolappar's home button, floats at the top left: the 80 × 80 px there stay
+       empty on every screen (style.css, .bar). -->
+  <title>Kottens byggplats – bygg broar, torn och fordon</title>
+  <meta name="description" content="Bygg broar, torn, bilar och hus av brädor, klossar, hjul och bultar – och testa dem med riktig fysik: lastbil, vind, skakningar och regn.">
+  <meta name="theme-color" content="#e0902a">
+  <meta name="skolappar:version" content="1.0.0">
+  <meta name="skolappar:updated" content="2026-12-05">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <!-- Skolappar's snippet: anonymous counts of how the app is used, for its maker. -->
+  <script src="https://www.skolappar.org/kotten.js" defer></script>
+  <script src="vendor/matter.min.js"></script>
+</head>
+<body>
+  <main id="app" class="app">
+    <header class="bar">
+      <button class="icon-button" id="back" type="button" aria-label="Tillbaka" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h1 class="bar-title" id="bar-title">Kottens byggplats</h1>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+      <span class="spacer"></span>
+      <span class="total" id="total" aria-label="Dina stjärnor"></span>
+      <button class="icon-button kotten-btn" id="say" type="button" aria-label="Hör Kotten igen"><img src="bilder/kotten-hej.svg" alt=""></button>
+      <button class="icon-button" id="sound" type="button" aria-label="Ljud på" aria-pressed="true">🔊</button>
+    </header>
+
+    <!-- The building site's gate: the missions, free building and saved builds -->
+    <section class="screen" id="hub">
+      <div class="hero">
+        <img class="hero-kotten" src="bilder/kotten-hej.svg" alt="Kotten vinkar">
+        <div>
+          <h2>Kottens byggplats</h2>
+          <p class="lead">Bygg broar, torn, bilar och hus – och testa om de håller!</p>
+        </div>
+      </div>
+      <div class="cards" id="cards"></div>
+      <details class="adult">
+        <summary>För vuxna</summary>
+        <p><b>Vad appen tränar.</b> Barnet bygger egna konstruktioner av brädor, klossar, trianglar, en båge, hjul, rep, fjädrar och bultar, och testar dem med riktig fysik: en lastbil kör över bron, det blåser och skakar runt tornet, bilen rullar nerför backen och regnet faller på huset. Varje uppdrag lär ut en idé i taget: en bred fot står stadigt, en pelare i mitten ger stöd, en triangel viker sig inte (fackverk), bultar gör delarna till ett stycke, en båge bär.</p>
+        <p><b>Lgr22, teknik åk 1–3:</b> ”Material för konstruktionsarbete. Materialens egenskaper och hur materialen benämns och kan sammanfogas.” (TK.1-3.2.3) – brädor, klossar och sten är olika, och bultar fogar ihop dem. ”Egna konstruktioner där man använder enkla mekanismer.” (TK.1-3.3.2) – hjul som snurrar runt en bult, en fjäder, ett rep.</p>
+        <p><b>Lgr22, teknik åk 4–6:</b> ”Hur hållfasta och stabila konstruktioner är uppbyggda, till exempel skal, armering och fackverk.” (TK.4-6.2.5) – trianglar som inte viker sig, en bred fot, en båge. ”Egna konstruktioner där man använder mekanismer […] samt hållfasta och stabila strukturer.” (TK.4-6.3.2) – i Fritt bygge och i de svåraste nivåerna.</p>
+        <p><b>Ingen behöver kunna läsa.</b> Kotten läser upp varje uppdrag och varje ledtråd, och uppdragen visas med bilder. Går ett test fel lyser delen som gav vika och Kotten ger en ledtråd; efter två försök visar genomskinliga delar ett bygge som fungerar. Första nivån i varje uppdrag är nästan klar.</p>
+        <p><b>Bygg tillsammans på riktigt.</b> Bygg ett torn av spagetti och marshmallows – vem bygger högst så att det står? Lägg en bro av ett papper mellan två böcker och ställ mynt på den, vik sedan papperet som ett dragspel och prova igen. Bygg en bil av en mjölkkartong, sugrör och kapsyler och låt den rulla nerför en bok.</p>
+        <p><b>Gratis – ingen reklam, inga köp, inget sparas utanför enheten.</b> Sparade byggen ligger bara i den här webbläsaren.</p>
+        <p>Röst: <span id="attribution">Voice: OmniVoice (k2-fsa, CC BY-NC). Built with Higgs Materials licensed from Boson AI USA, Inc., Copyright Boson AI USA, Inc., All Rights Reserved and Meta Llama 3 licensed under the Meta Llama 3 Community License, Copyright Meta Platforms, Inc., All Rights Reserved.</span></p>
+        <p>Fysik: matter-js 0.20.0, © Liam Brummitt och bidragsgivare, MIT-licens (vendor/matter-js-LICENSE.txt). Bilder: Shipholm. Kotten: Skolappar.</p>
+      </details>
+      <p class="version" id="version"></p>
+      <p class="version">Röst: OmniVoice · CC BY-NC</p>
+    </section>
+
+    <!-- A mission's levels -->
+    <section class="screen" id="levels" hidden>
+      <div class="level-head">
+        <img id="mission-pic" alt="">
+        <h2 id="mission-name"></h2>
+      </div>
+      <div class="level-grid" id="level-grid"></div>
+    </section>
+
+    <!-- The site itself -->
+    <section class="screen" id="build" hidden>
+      <div class="stage" id="stage">
+        <canvas id="cv" aria-label="Byggplatsen. Dra delar hit från lådan."></canvas>
+        <div class="bubble" id="bubble" hidden aria-live="polite">
+          <img id="bubble-img" src="bilder/kotten-hej.svg" alt="">
+          <p id="bubble-text"></p>
+        </div>
+        <div class="hud" id="hud" aria-hidden="true"></div>
+        <div class="result" id="result" hidden role="dialog" aria-modal="false" aria-labelledby="result-title">
+          <div class="result-card">
+            <img id="result-img" src="bilder/kotten-jublar.svg" alt="">
+            <div class="result-mark" id="result-mark" aria-hidden="true"></div>
+            <h2 id="result-title"></h2>
+            <p class="result-stars" id="result-stars"></p>
+            <p class="result-text" id="result-text"></p>
+            <div class="result-buttons" id="result-buttons"></div>
+          </div>
+        </div>
+      </div>
+      <div class="tools" id="tools">
+        <div class="switches" id="switches" hidden>
+          <button type="button" class="switch" data-sw="truck" aria-pressed="true" aria-label="Lastbilen kör"><span aria-hidden="true">🚚</span><small>Lastbil</small></button>
+          <button type="button" class="switch" data-sw="wind" aria-pressed="false" aria-label="Vind"><span aria-hidden="true">🌬️</span><small>Vind</small></button>
+          <button type="button" class="switch" data-sw="shake" aria-pressed="false" aria-label="Skak"><span aria-hidden="true">〰️</span><small>Skak</small></button>
+          <button type="button" class="switch" data-sw="rain" aria-pressed="false" aria-label="Regn"><span aria-hidden="true">🌧️</span><small>Regn</small></button>
+        </div>
+        <div class="palette" id="palette" role="toolbar" aria-label="Lådan med delar"></div>
+        <div class="actions" id="actions">
+          <button type="button" class="tool" id="undo" aria-label="Ångra" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+          </button>
+          <button type="button" class="tool" id="rotate" aria-label="Vrid den valda delen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6.2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M18 2v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button type="button" class="tool" id="bin" aria-label="Papperskorgen: dra en del hit, eller tryck för att ta bort den valda delen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 11v6M14 11v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          </button>
+          <button type="button" class="tool" id="save" aria-label="Spara bygget" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M8 3v5h7V3M8 21v-7h8v7" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>
+          </button>
+          <button type="button" class="primary test" id="test"><span aria-hidden="true">▶</span> Testa!</button>
+          <button type="button" class="primary rebuild" id="stop" hidden><span aria-hidden="true">↺</span> Bygg om</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Saved builds -->
+    <section class="screen" id="mine" hidden>
+      <h2 class="mine-title">Mina byggen</h2>
+      <div class="saves" id="saves"></div>
+      <div class="empty" id="mine-empty" hidden>
+        <img src="bilder/kotten-vantar.svg" alt="Kotten väntar">
+        <p>Inga sparade byggen än. Bygg något i Fritt bygge och tryck på spara-knappen.</p>
+        <button type="button" class="primary" id="go-free">Fritt bygge</button>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
